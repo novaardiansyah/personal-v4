@@ -111,7 +111,7 @@ class BackupScheduleForm
 									->schema([
 										Select::make('server_id')
 											->label('Server')
-											->relationship('server', 'name')
+											->relationship('server', 'name', fn ($query) => $query->whereHas('type', fn ($q) => $q->where('slug', 'server')))
 											->searchable()
 											->preload()
 											->native(false)
@@ -119,7 +119,7 @@ class BackupScheduleForm
 											->columnSpan(fn(Get $get): int => (bool) $get('is_sync_cloud') ? 1 : 2),
 										Select::make('storage_id')
 											->label('Storage')
-											->relationship('storage', 'name')
+											->relationship('storage', 'name', fn ($query) => $query->whereHas('type', fn ($q) => $q->where('slug', 'storage')))
 											->searchable()
 											->preload()
 											->native(false)

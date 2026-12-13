@@ -33,9 +33,14 @@ class BackupStorageInfolist
                 ->badge()
                 ->copyable()
                 ->placeholder('N/A'),
-							IconEntry::make('active')
-								->label('Active')
-								->boolean(),
+              TextEntry::make('type.name')
+                ->label('Type')
+                ->badge()
+                ->color('info')
+                ->placeholder('N/A'),
+              IconEntry::make('active')
+                ->label('Active')
+                ->boolean(),
               KeyValueEntry::make('keys')
                 ->label('Storage Keys')
                 ->keyLabel('Key')

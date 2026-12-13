@@ -54,13 +54,21 @@ class BackupStorageForm
               ->dehydrated(false)
               ->visible(fn($record) => $record !== null),
 
-						Select::make('provider_id')
-							->label('Provider')
-							->relationship('provider', 'name')
-							->native(false)
-							->preload()
-							->searchable()
-							->required(),
+            Select::make('provider_id')
+              ->label('Provider')
+              ->relationship('provider', 'name')
+              ->native(false)
+              ->preload()
+              ->searchable()
+              ->required(),
+
+            Select::make('type_id')
+              ->label('Type')
+              ->relationship('type', 'name')
+              ->native(false)
+              ->preload()
+              ->searchable()
+              ->required(),
 
             Toggle::make('active')
               ->label('Active')

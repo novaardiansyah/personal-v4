@@ -68,13 +68,13 @@ class AdminPanelProvider extends PanelProvider
       ->topbar(false)
       ->navigationGroups([
         'Payments',
-        'Calendar',
         'Productivity',
+        'Backup',
+        'Calendar',
         'Emails',
         'Items',
         'File Manager',
         'Blog',
-        'Backup',
         'Discord',
         'Settings',
         'Logs',

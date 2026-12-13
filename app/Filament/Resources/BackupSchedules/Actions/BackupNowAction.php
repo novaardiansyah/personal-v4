@@ -76,14 +76,14 @@ class BackupNowAction
       ->schema([
         Select::make('storage_id')
           ->label('Storage')
-          ->options(fn() => BackupStorage::orderBy('name', 'asc')->pluck('name', 'id'))
+          ->options(fn() => BackupStorage::whereHas('type', fn ($q) => $q->where('slug', 'storage'))->orderBy('name', 'asc')->pluck('name', 'id'))
           ->searchable()
           ->preload()
           ->native(false)
           ->nullable(),
         Select::make('server_id')
           ->label('Server')
-          ->options(fn() => BackupStorage::orderBy('name', 'asc')->pluck('name', 'id'))
+          ->options(fn() => BackupStorage::whereHas('type', fn ($q) => $q->where('slug', 'server'))->orderBy('name', 'asc')->pluck('name', 'id'))
           ->searchable()
           ->preload()
           ->native(false)
