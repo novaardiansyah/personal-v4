@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\AiAssistantContext;
 use App\Models\AiAssistantMessage;
 use App\Models\AiAssistantSession;
 use App\Services\AiAssistant\AiAssistantService;
@@ -13,23 +12,10 @@ use Illuminate\Support\Facades\Validator;
 
 class AiAssistantController extends Controller
 {
-  public function contexts(): JsonResponse
-  {
-    $contexts = AiAssistantContext::active()
-      ->ordered()
-      ->get(['id', 'uuid', 'name', 'description', 'default_model', 'starter_prompts']);
-
-    return response()->json([
-      'success' => true,
-      'data'    => $contexts,
-    ]);
-  }
-
   public function sessions(Request $request): JsonResponse
   {
     $perPage  = min((int) $request->input('per_page', 15), 50);
     $sessions = AiAssistantSession::forUser((int) auth()->id())
-      ->with('context:id,uuid,name')
       ->orderByDesc('is_pinned')
       ->latest('last_interacted_at')
       ->latest('updated_at')
@@ -45,7 +31,6 @@ class AiAssistantController extends Controller
   {
     $validator = Validator::make($request->all(), [
       'title'          => 'nullable|string|max:255',
-      'context_id'     => 'nullable|integer|exists:ai_assistant_contexts,id',
       'model_override' => 'nullable|string|max:255',
     ]);
 
@@ -57,13 +42,8 @@ class AiAssistantController extends Controller
       ], 422);
     }
 
-    $context = app(AiAssistantService::class)->resolveContext(
-      $request->filled('context_id') ? (int) $request->input('context_id') : null
-    );
-
     $session = AiAssistantSession::create([
       'user_id'            => (int) auth()->id(),
-      'context_id'         => $context?->id,
       'uuid'               => uuid7(),
       'title'              => $request->input('title') ?: 'New Conversation',
       'model_override'     => $request->input('model_override'),
@@ -105,9 +85,8 @@ class AiAssistantController extends Controller
   public function sendMessage(Request $request, string $uuid): JsonResponse
   {
     $validator = Validator::make($request->all(), [
-      'message'    => 'required|string|max:10000',
-      'context_id' => 'nullable|integer|exists:ai_assistant_contexts,id',
-      'model'      => 'nullable|string|max:255',
+      'message' => 'required|string|max:10000',
+      'model'   => 'nullable|string|max:255',
     ]);
 
     if ($validator->fails()) {
@@ -133,8 +112,7 @@ class AiAssistantController extends Controller
       $userId,
       (string) $request->input('message'),
       [
-        'context_id' => $request->input('context_id'),
-        'model'      => $request->input('model'),
+        'model' => $request->input('model'),
       ]
     );
 

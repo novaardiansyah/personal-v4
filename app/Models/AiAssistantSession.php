@@ -18,7 +18,6 @@ class AiAssistantSession extends Model
   protected $fillable = [
     'uuid',
     'user_id',
-    'context_id',
     'title',
     'model_override',
     'is_pinned',
@@ -51,11 +50,6 @@ class AiAssistantSession extends Model
   public function user(): BelongsTo
   {
     return $this->belongsTo(User::class);
-  }
-
-  public function context(): BelongsTo
-  {
-    return $this->belongsTo(AiAssistantContext::class, 'context_id');
   }
 
   public function messages(): HasMany

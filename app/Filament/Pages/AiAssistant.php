@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Models\AiAssistantContext;
 use App\Models\AiAssistantMessage;
 use App\Models\AiAssistantSession;
 use App\Services\AiAssistant\AiAssistantService;
@@ -27,10 +26,9 @@ class AiAssistant extends Page
 
   protected string $view = 'filament.pages.ai-assistant';
 
-  public string  $userMessage       = '';
-  public string  $selectedModel     = '';
-  public ?int    $selectedContextId = null;
-  public string  $searchQuery       = '';
+  public string  $userMessage      = '';
+  public string  $selectedModel    = '';
+  public string  $searchQuery      = '';
   public ?string $activeSessionId   = null;
   public array   $sessions          = [];
   public array   $messages          = [];
@@ -57,10 +55,8 @@ class AiAssistant extends Page
         ->get();
 
       if ($records->isEmpty()) {
-        $defaultContext = app(AiAssistantService::class)->resolveContext();
-        $newSession     = AiAssistantSession::create([
+        $newSession = AiAssistantSession::create([
           'user_id'            => $userId,
-          'context_id'         => $defaultContext?->id,
           'uuid'               => uuid7(),
           'title'              => 'New Conversation',
           'last_interacted_at' => now(),
@@ -69,50 +65,6 @@ class AiAssistant extends Page
       }
 
       $this->loadSessionsFromDatabase($records);
-    }
-  }
-
-  public function getContextsProperty(): array
-  {
-    return AiAssistantContext::active()
-      ->ordered()
-      ->get()
-      ->map(fn ($ctx) => [
-        'id'              => $ctx->id,
-        'name'            => $ctx->name,
-        'description'     => $ctx->description,
-        'default_model'   => $ctx->default_model,
-        'starter_prompts' => $ctx->starter_prompts ?? [],
-      ])
-      ->toArray();
-  }
-
-  public function getActiveContextProperty(): ?array
-  {
-    $contexts = $this->contexts;
-    foreach ($contexts as $ctx) {
-      if ((int) $ctx['id'] === (int) $this->selectedContextId) {
-        return $ctx;
-      }
-    }
-
-    return $contexts[0] ?? null;
-  }
-
-  public function updatedSelectedContextId($value): void
-  {
-    $contextId = $value ? (int) $value : null;
-    $user      = getUser();
-    $userId    = $user?->id;
-
-    if ($this->activeSessionId && isset($this->sessions[$this->activeSessionId])) {
-      $this->sessions[$this->activeSessionId]['context_id'] = $contextId;
-
-      if ($userId) {
-        AiAssistantSession::forUser($userId)
-          ->where('uuid', $this->activeSessionId)
-          ->update(['context_id' => $contextId]);
-      }
     }
   }
 
@@ -141,10 +93,8 @@ class AiAssistant extends Page
     $title  = "Conversation #{$count}";
 
     if ($userId) {
-      $contextId = $this->selectedContextId ?: app(AiAssistantService::class)->resolveContext()?->id;
-      $record    = AiAssistantSession::create([
+      $record = AiAssistantSession::create([
         'user_id'            => $userId,
-        'context_id'         => $contextId,
         'uuid'               => uuid7(),
         'title'              => $title,
         'last_interacted_at' => now(),
@@ -153,7 +103,6 @@ class AiAssistant extends Page
       $uuid                  = $record->uuid;
       $this->sessions        = array_merge([$uuid => $this->formatSessionSummary($record)], $this->sessions);
       $this->activeSessionId = $uuid;
-      $this->selectedContextId = $contextId;
     }
 
     $this->messages        = [];
@@ -232,10 +181,9 @@ class AiAssistant extends Page
       return;
     }
 
-    $this->activeSessionId   = $sessionId;
-    $this->messageLimit      = 30;
-    $this->selectedContextId = $this->sessions[$sessionId]['context_id'] ?? null;
-    $this->selectedModel     = $this->sessions[$sessionId]['model_override'] ?: (string) config('services.ai_assistant.model');
+    $this->activeSessionId = $sessionId;
+    $this->messageLimit    = 30;
+    $this->selectedModel   = $this->sessions[$sessionId]['model_override'] ?: (string) config('services.ai_assistant.model');
     $this->userMessage       = '';
     $this->attachment        = null;
 
@@ -417,7 +365,6 @@ class AiAssistant extends Page
       $prompt,
       [
         'model'          => $this->selectedModel,
-        'context_id'     => $this->selectedContextId,
         'attachments'    => $attachments,
         'skip_user_save' => $skipUserSave,
       ],
@@ -631,10 +578,9 @@ class AiAssistant extends Page
     }
 
     if (!empty($this->sessions)) {
-      $firstKey                = array_key_first($this->sessions);
-      $this->activeSessionId   = $firstKey;
-      $this->selectedContextId = $this->sessions[$firstKey]['context_id'] ?? null;
-      $this->selectedModel     = $this->sessions[$firstKey]['model_override'] ?: (string) config('services.ai_assistant.model');
+      $firstKey              = array_key_first($this->sessions);
+      $this->activeSessionId = $firstKey;
+      $this->selectedModel   = $this->sessions[$firstKey]['model_override'] ?: (string) config('services.ai_assistant.model');
       $this->loadActiveSessionMessages();
     }
   }
@@ -646,7 +592,6 @@ class AiAssistant extends Page
     return [
       'id'                  => $record->uuid,
       'db_id'               => $record->id,
-      'context_id'          => $record->context_id,
       'model_override'      => $record->model_override,
       'is_pinned'           => (bool) $record->is_pinned,
       'title'               => $record->title,

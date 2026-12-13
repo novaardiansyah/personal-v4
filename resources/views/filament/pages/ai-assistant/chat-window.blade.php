@@ -4,16 +4,6 @@
 >
   <x-slot name="headerEnd">
     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-      <select
-        wire:model.live="selectedContextId"
-        style="font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(128,128,128,0.3); background: transparent; max-width: 180px;"
-        title="Assistant Persona"
-      >
-        @foreach($this->contexts as $ctx)
-          <option value="{{ $ctx['id'] }}">{{ $ctx['name'] }}</option>
-        @endforeach
-      </select>
-
       <input
         type="text"
         wire:model.lazy="selectedModel"
@@ -108,23 +98,8 @@
       @if(empty($messages))
         <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 40px 16px; text-align: center;">
           <div style="font-size: 0.95rem; opacity: 0.75;">
-            Start a new conversation or choose a quick prompt below.
+            Start a new conversation.
           </div>
-
-          @if(!empty($this->activeContext['starter_prompts']))
-            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px;">
-              @foreach($this->activeContext['starter_prompts'] as $starter)
-                <x-filament::button
-                  wire:click="sendPrompt('{{ addslashes($starter) }}')"
-                  size="xs"
-                  color="gray"
-                  outlined
-                >
-                  {{ $starter }}
-                </x-filament::button>
-              @endforeach
-            </div>
-          @endif
         </div>
       @else
         @foreach($messages as $msg)

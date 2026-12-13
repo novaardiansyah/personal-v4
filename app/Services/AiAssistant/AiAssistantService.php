@@ -2,7 +2,6 @@
 
 namespace App\Services\AiAssistant;
 
-use App\Models\AiAssistantContext;
 use App\Models\AiAssistantMessage;
 use App\Models\AiAssistantSession;
 use Illuminate\Support\Facades\Log;
@@ -17,22 +16,9 @@ class AiAssistantService
     protected AiToolRegistry $toolRegistry
   ) {}
 
-  public function resolveContext(?int $contextId = null): ?AiAssistantContext
+  public function buildSystemPrompt(?string $sessionSummary = null): string
   {
-    if ($contextId) {
-      $selected = AiAssistantContext::active()->find($contextId);
-      if ($selected) {
-        return $selected;
-      }
-    }
-
-    return AiAssistantContext::active()->where('name', 'Payments Assistant')->first()
-      ?? AiAssistantContext::active()->ordered()->first();
-  }
-
-  public function buildSystemPrompt(?AiAssistantContext $context, ?string $sessionSummary = null): string
-  {
-    $baseSystemPrompt = $context?->system_prompt ?? 'You are a helpful AI assistant.';
+    $baseSystemPrompt = 'You are a helpful AI assistant.';
     $currentDateTime  = now()->translatedFormat('l, d F Y H:i:s (e)');
 
     $responseGuidelines = implode("\n", [
@@ -162,8 +148,6 @@ class AiAssistantService
     $trimmed      = trim($prompt);
     $skipUserSave = (bool) ($options['skip_user_save'] ?? false);
     $attachments  = $options['attachments'] ?? [];
-    $contextId    = $options['context_id'] ?? $session->context_id;
-    $context      = $this->resolveContext($contextId ? (int) $contextId : null);
 
     $rateError = $this->checkRateLimit($userId);
     if ($rateError !== null) {
@@ -202,14 +186,13 @@ class AiAssistantService
     }
 
     $model = $options['model']
-      ?: ($session->model_override
-        ?: ($context?->default_model ?: config('services.ai_assistant.model')));
+      ?: ($session->model_override ?: config('services.ai_assistant.model'));
 
-    $maxTokens    = (int) ($context?->max_tokens ?? config('services.ai_assistant.max_tokens', 3072));
-    $temperature  = (float) ($context?->temperature ?? config('services.ai_assistant.temperature', 0.3));
-    $systemPrompt = $this->buildSystemPrompt($context, $session->summary);
+    $maxTokens    = (int) config('services.ai_assistant.max_tokens', 3072);
+    $temperature  = (float) config('services.ai_assistant.temperature', 0.3);
+    $systemPrompt = $this->buildSystemPrompt($session->summary);
     $messages     = $this->buildConversationMessages($session, $systemPrompt);
-    $toolsSchema  = $this->toolRegistry->getToolsSchema($context?->allowed_tools);
+    $toolsSchema  = $this->toolRegistry->getToolsSchema();
 
     $payload = [
       'model'       => $model,
@@ -358,7 +341,6 @@ class AiAssistantService
         $usage         = $finalData['usage'] ?? [];
 
         $metadata = array_filter([
-          'context_name'              => $context?->name ?? null,
           'executed_tools'            => !empty($executedToolsInfo) ? $executedToolsInfo : null,
           'pending_actions'           => !empty($pendingActions) ? $pendingActions : null,
           'response_id'               => $finalData['id'] ?? null,
