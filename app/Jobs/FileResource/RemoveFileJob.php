@@ -51,13 +51,15 @@ class RemoveFileJob implements ShouldQueue
 
     $startLog = saveActivityLog($defaultLog);
 
-    File::where('scheduled_deletion_time', '<=', $now)->chunk(10, function (Collection $records) use (&$count) {
-      foreach ($records as $record) {
-        Log::info("3556 --> RemoveFileJob: Deleting file ID {$record->id}");
-        $count++;
-        $record->removeFile();
-      }
-    });
+    File::where('has_been_deleted', false)
+      ->where('scheduled_deletion_time', '<=', $now)
+      ->chunkById(10, function (Collection $records) use (&$count) {
+        foreach ($records as $record) {
+          Log::info("3556 --> RemoveFileJob: Deleting file ID {$record->id}");
+          $count++;
+          $record->removeFile();
+        }
+      });
 
     $template = null;
 

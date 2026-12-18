@@ -52,12 +52,12 @@ if (config('app.env') === 'production') {
   // ! Prune Backups Job
   Schedule::job(new PruneBackupsJob())
     ->hourly();
+	
+	// ! Scheduled File Deletion
+	Schedule::job(new RemoveFileJob())
+		->dailyAt('23:59');
+	
+	// ! Clean Expired Tokens
+	Schedule::job(new CleanExpiredTokens())
+		->dailyAt('23:59');
 }
-
-// ! Scheduled File Deletion
-Schedule::job(new RemoveFileJob())
-  ->dailyAt('23:59');
-
-// ! Clean Expired Tokens
-Schedule::job(new CleanExpiredTokens())
-  ->dailyAt('23:59');
